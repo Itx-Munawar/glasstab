@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>New Tab — GlassTab</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg" id="bgLayer" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+    <div class="bg-image" id="bgImage"></div>
+    <video class="bg-video" id="bgVideo" autoplay muted loop playsinline></video>
+    <div class="bg-overlay"></div>
+  </div>
+  <!-- v1.6: paint the saved wallpaper instantly, before anything else loads -->
+  <script src="js/fastbg.js"></script>
+  <!-- Data shape first: defaults, the repair rules and the migration. -->
+  <script src="js/datashape.js"></script>
+
+  <!-- Left edge tab: hides everything except the wallpaper.
+       It is fully hidden until the cursor goes to the far left edge. -->
+  <button class="hide-tab auto-hidden" id="hideUiTab" title="Move mouse to the left edge to show this button — Hide everything, show only wallpaper (Esc to bring back)" aria-label="Hide interface, show only wallpaper">
+    <span class="hide-tab-icon" id="hideTabIcon">◀</span>
+    <span class="hide-tab-label" id="hideTabLabel">Hide</span>
+  </button>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">◐</span>
+      <span class="brand-name">GlassTab</span>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="pickerBtn" title="Wallpaper picker — see every fetched wallpaper" aria-label="Open wallpaper picker">▦</button>
+      <button class="icon-btn" id="rotateBgBtn" title="Next wallpaper — your saved list first, then your site gallery" aria-label="Next wallpaper">↻</button>
+      <button class="icon-btn" id="themeBtn" title="Toggle light / dark theme" aria-label="Toggle theme">☾</button>
+      <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Open settings">⚙</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="hero">
+      <div class="clock" id="clock">--:--</div>
+      <div class="date" id="date">Loading date…</div>
+      <div class="greeting" id="greeting">Good evening</div>
+
+      <form class="search" id="searchForm" role="search">
+        <span class="search-icon">⌕</span>
+        <input id="searchInput" type="text" placeholder="Search Google or type a URL…" autocomplete="off" spellcheck="false" autofocus>
+        <button type="submit" class="search-go">Search</button>
+      </form>
+      <div class="search-hint">Search uses Chrome Search — it respects your default search engine. Shortcuts: <b>yt</b>, <b>wiki</b>, <b>gh</b>, <b>reddit</b> — try “yt lofi beats”.</div>
+    </section>
+
+    <section class="widgets" id="widgets">
+      <!-- Favorites -->
+      <article class="card widget" data-widget="favorites" draggable="true">
+        <div class="card-head">
+          <h2><span class="drag" title="Drag to rearrange">⠿</span> Favorites</h2>
+          <button class="mini-btn" id="addFavBtn">+ Add</button>
+        </div>
+        <div class="fav-grid" id="favGrid"></div>
+        <form class="fav-form hidden" id="favForm">
+          <p class="muted small fav-form-title" id="favFormTitle">New favorite</p>
+          <input id="favName" type="text" placeholder="Name — e.g. YouTube" maxlength="24">
+          <input id="favUrl" type="text" placeholder="https://youtube.com" maxlength="200">
+          <div class="fav-form-actions">
+            <button type="submit" class="primary-btn">Save</button>
+            <button type="button" class="ghost-btn" id="favCancel">Cancel</button>
+          </div>
+        </form>
+        <p class="muted small" id="favEmpty">No favorites yet. Add your most-used sites.</p>
+      </article>
+
+      <!-- Tasks -->
+      <article class="card widget" data-widget="tasks" draggable="true">
+        <div class="card-head">
+          <h2><span class="drag" title="Drag to rearrange">⠿</span> Tasks</h2>
+          <span class="count" id="taskCount">0 left</span>
+        </div>
+        <form class="task-form" id="taskForm">
+          <input id="taskInput" type="text" placeholder="Add a task…" maxlength="120" autocomplete="off">
+          <button type="submit" class="primary-btn">Add</button>
+        </form>
+        <ul class="task-list" id="taskList"></ul>
+        <button class="link-btn" id="clearDone">Clear completed</button>
+      </article>
+
+      <!-- Notes -->
+      <article class="card widget" data-widget="notes" draggable="true">
+        <div class="card-head">
+          <h2><span class="drag" title="Drag to rearrange">⠿</span> Notes</h2>
+          <span class="muted small" id="noteStatus">Saved</span>
+        </div>
+        <div class="note-tools">
+          <select id="noteSelect" aria-label="Choose a note"></select>
+          <button class="mini-btn" type="button" id="noteNew" title="Add a note" aria-label="Add a note">+ New</button>
+          <button class="mini-btn" type="button" id="noteDelete" title="Delete this note" aria-label="Delete this note">✕</button>
+        </div>
+        <textarea id="notesArea" placeholder="Write a quick note… it saves automatically." rows="7"></textarea>
+        <div class="note-meta"><span id="noteCount">0 characters</span><button class="link-btn" id="clearNotes">Clear</button></div>
+      </article>
+
+      <!-- Weather -->
+      <article class="card widget" data-widget="weather" draggable="true">
+        <div class="card-head">
+          <h2><span class="drag" title="Drag to rearrange">⠿</span> Weather</h2>
+          <button class="mini-btn" id="weatherBtn">↻ Refresh</button>
+        </div>
+        <div class="weather-main">
+          <div class="weather-temp" id="weatherTemp">--°</div>
+          <div>
+            <div class="weather-cond" id="weatherCond">No city set</div>
+            <div class="muted small" id="weatherPlace">Set it in Settings</div>
+          </div>
+        </div>
+        <div class="weather-grid">
+          <div><span class="muted">Feels</span><strong id="weatherFeels">--°</strong></div>
+          <div><span class="muted">Wind</span><strong id="weatherWind">-- km/h</strong></div>
+          <div><span class="muted">Humidity</span><strong id="weatherHum">--%</strong></div>
+        </div>
+        <p class="muted small">Shows the city you pick, or your location only if you allow it. No API key needed.</p>
+        <button class="link-btn" id="useLocationBtn">Use my location</button>
+      </article>
+
+      <!-- Bookmarks -->
+      <article class="card widget" data-widget="bookmarks" draggable="true">
+        <div class="card-head">
+          <h2><span class="drag" title="Drag to rearrange">⠿</span> Bookmarks</h2>
+          <span class="muted small">Chrome</span>
+        </div>
+        <ul class="bookmark-list" id="bookmarkList"></ul>
+        <p class="muted small" id="bookmarkEmpty">Your bookmark bar will show here once you add bookmarks in Chrome.</p>
+      </article>
+
+      <!-- Recent sites -->
+      <article class="card widget" data-widget="recent" draggable="true">
+        <div class="card-head">
+          <h2><span class="drag" title="Drag to rearrange">⠿</span> Recent</h2>
+          <span class="muted small">Most visited</span>
+        </div>
+        <ul class="bookmark-list" id="recentList"></ul>
+        <p class="muted small" id="recentEmpty">Your most-visited sites show here once you have browsed a little.</p>
+      </article>
+
+      <!-- Quick links / Focus -->
+      <article class="card widget" data-widget="focus" draggable="true">
+        <div class="card-head">
+          <h2><span class="drag" title="Drag to rearrange">⠿</span> Focus</h2>
+          <span class="count" id="focusTimer">25:00</span>
+        </div>
+        <p class="focus-text">One thing at a time. Pick your top task above, set the timer, and work in a 25-minute sprint.</p>
+        <div class="focus-actions">
+          <button class="primary-btn" id="focusStart">Start 25 min</button>
+          <button class="ghost-btn" id="focusReset">Reset</button>
+        </div>
+        <p class="muted small" id="focusStatus">Ready when you are.</p>
+      </article>
+    </section>
+
+    <footer class="footer muted">GlassTab v1.8.2 • Everything is stored locally in your browser. No account, no tracking.</footer>
+  </main>
+
+  <!-- Wallpaper picker: every fetched wallpaper, one click to jump to it -->
+  <div class="picker hidden" id="pickerOverlay" role="dialog" aria-modal="true" aria-labelledby="pickerTitle" aria-describedby="pickerSource">
+    <div class="picker-backdrop" id="pickerBackdrop"></div>
+    <section class="picker-sheet">
+      <header class="picker-head">
+        <div>
+          <h2 id="pickerTitle">Wallpapers</h2>
+          <p class="muted small" id="pickerSource">No wallpapers saved yet.</p>
+        </div>
+        <button class="icon-btn" id="pickerClose" aria-label="Close wallpaper picker">✕</button>
+      </header>
+      <div class="picker-grid" id="pickerGrid" role="group" aria-label="Wallpaper tiles — use the arrow keys to move, Enter to show one"></div>
+      <p class="muted small picker-empty hidden" id="pickerEmpty">Nothing to pick yet — search a keyword (e.g. Gojo) or paste a site link in Settings → Wallpapers.</p>
+      <button class="link-btn picker-empty hidden" id="pickerSettings">Open Settings → Wallpapers</button>
+      <footer class="picker-foot">
+        <button class="ghost-btn" id="pickerPrev" title="Back to the previous wallpaper">‹ Previous</button>
+        <button class="primary-btn" id="pickerNext" title="Next wallpaper">↻ Next</button>
+        <button class="ghost-btn" id="pickerSave" title="Add the current wallpaper to your own list">⤓ Save current</button>
+        <button class="ghost-btn hidden" id="pickerHidden" aria-pressed="false" title="Show the wallpapers you hid from rotation, and put one back">Show hidden</button>
+        <span class="small picker-status" id="pickerStatus" role="status" aria-live="polite"></span>
+      </footer>
+    </section>
+  </div>
+
+  <!-- Settings drawer: four sections instead of one long scroll -->
+  <aside class="drawer hidden" id="settingsDrawer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
+    <div class="drawer-head">
+      <h2 id="settingsTitle">Settings</h2>
+      <button class="icon-btn" id="closeSettings" aria-label="Close settings">✕</button>
+    </div>
+
+    <div class="drawer-tabs" role="tablist" aria-label="Settings sections">
+      <button class="drawer-tab" type="button" role="tab" id="tab-appearance" aria-controls="panel-appearance" aria-selected="true" data-panel="appearance">Appearance</button>
+      <button class="drawer-tab" type="button" role="tab" id="tab-wallpapers" aria-controls="panel-wallpapers" aria-selected="false" tabindex="-1" data-panel="wallpapers">Wallpapers</button>
+      <button class="drawer-tab" type="button" role="tab" id="tab-widgets" aria-controls="panel-widgets" aria-selected="false" tabindex="-1" data-panel="widgets">Widgets</button>
+      <button class="drawer-tab" type="button" role="tab" id="tab-data" aria-controls="panel-data" aria-selected="false" tabindex="-1" data-panel="data">Data</button>
+    </div>
+
+    <div class="drawer-panels" id="drawerPanels">
+      <section class="drawer-panel" id="panel-appearance" role="tabpanel" aria-labelledby="tab-appearance">
+        <label class="field">
+          <span>Theme</span>
+          <select id="themeSelect">
+            <option value="dark">Dark glass</option>
+            <option value="light">Light glass</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Time format</span>
+          <select id="timeFormatSelect">
+            <option value="24">24-hour</option>
+            <option value="12">12-hour</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Temperature</span>
+          <select id="tempUnitSelect">
+            <option value="C">Celsius (°C)</option>
+            <option value="F">Fahrenheit (°F)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Layout</span>
+          <select id="densitySelect">
+            <option value="auto">Auto — compact on a short screen</option>
+            <option value="comfortable">Comfortable</option>
+            <option value="compact">Compact — fits a laptop screen</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Your name</span>
+          <input id="nameInput" type="text" maxlength="24" placeholder="Optional — shown in the greeting" autocomplete="off">
+        </label>
+
+        <div class="field">
+          <span>City for the weather</span>
+          <input id="cityInput" type="text" maxlength="60" placeholder="e.g. Lahore" autocomplete="off">
+          <div class="row">
+            <button type="button" class="ghost-btn" id="cityApply">Use this city</button>
+          </div>
+          <p class="muted small" id="cityStatus">Not set — the weather card asks for a city.</p>
+        </div>
+
+        <label class="field">
+          <span>Wallpaper dim <b class="range-value" id="dimValue">0%</b></span>
+          <input id="dimRange" type="range" min="0" max="80" step="5" value="0">
+        </label>
+
+        <label class="field">
+          <span>Wallpaper blur <b class="range-value" id="blurValue">0 px</b></span>
+          <input id="blurRange" type="range" min="0" max="24" step="1" value="0">
+        </label>
+        <p class="muted small range-hint">Dim and blur keep the glass text readable over bright wallpaper. They apply to image and video backgrounds — gradient presets keep their exact colours.</p>
+      </section>
+
+      <section class="drawer-panel hidden" id="panel-wallpapers" role="tabpanel" aria-labelledby="tab-wallpapers">
+        <fieldset class="field">
+          <legend>Wallpapers — a keyword, or one site</legend>
+          <label class="check"><input type="checkbox" id="siteEnabled"> Change wallpaper on every new tab</label>
+          <label class="field small-field">
+            <span>Search by keyword — a name, not a link</span>
+            <input id="keywordInput" type="text" placeholder="Gojo · Iron Man · neon city" maxlength="60">
+          </label>
+          <div class="row">
+            <button class="primary-btn" id="keywordFetchBtn">Fetch wallpapers for this keyword</button>
+          </div>
+          <p class="muted small">Type a word and tap the button: it asks every source that can be searched by name for 1920×1080-and-up wallpapers — Wallhaven (API) and HDWallpapers (search page) — mixes the results and turns auto-pick on. WallpaperCave, 4KWallpapers, WallpaperAccess and wallpapers.com build their search results in JavaScript, so they cannot be read from here; paste their gallery link below instead.</p>
+          <label class="field small-field">
+            <span>Site link — one site only</span>
+            <input id="siteUrlInput" type="text" placeholder="https://4kwallpapers.com/  or  https://wallpapercave.com/gojo-4k-laptop-wallpapers">
+          </label>
+          <div class="row">
+            <button class="primary-btn" id="fetchSiteBtn">Fetch wallpapers from this site</button>
+            <button class="primary-btn" id="siteNextBtn">↻ Rotate wallpaper</button>
+          </div>
+          <p class="muted small" id="siteStatus">Not set up yet. Paste a site link, tap Fetch, then tap Rotate.</p>
+          <p class="muted small">The Rotate button (↻ at the top, and here) uses these same images from this site — one tap, next wallpaper. Paste a homepage or a category page, e.g. hdqwalls.com, a 4kwallpapers.com category, a WallpaperCave page, or a Pinterest ideas page (www.pinterest.com/ideas/… — each pin is used at its original size). It saves that page's images and rotates through them. Note: 4kwallpapers.com shows small preview images on its pages, so those are what rotate — for full-size images use HDQwalls, WallpaperCave or Wallhaven. If a site blocks fetching, you'll see an error here. If your own list has wallpapers, that list plays instead — the site gallery waits until the list is empty.</p>
+          <div class="row">
+            <button class="ghost-btn" id="siteRefreshBtn">Refresh list from site</button>
+            <button class="ghost-btn" id="clearSiteBtn">Turn off site</button>
+          </div>
+          <label class="field small-field">
+            <span>Order</span>
+            <select id="rotateMode">
+              <option value="order">In order (1, 2, 3, then back to 1)</option>
+              <option value="random">Random</option>
+            </select>
+          </label>
+          <label class="field small-field">
+            <span>Change wallpaper</span>
+            <select id="rotateCadence">
+              <option value="tab">On every new tab</option>
+              <option value="day">Once a day — today's wallpaper stays</option>
+            </select>
+          </label>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Video background — upload or link only</legend>
+          <p class="muted small">Video is NOT auto-picked from a site. You upload a video, or paste a video link.</p>
+          <label class="field small-field">
+            <span>Video link (.mp4 / .webm)</span>
+            <input id="bgVideoUrlInput" type="text" placeholder="https://…/video.mp4">
+          </label>
+          <div class="row">
+            <button class="primary-btn" id="applyBgVideoUrl">Use video link</button>
+            <label class="upload-btn" for="bgVideoUpload">Upload video</label>
+            <input type="file" id="bgVideoUpload" accept="video/*" hidden>
+          </div>
+          <p class="muted small">Video upload: keep it under 32 MB — it is saved inside your dashboard, so a very big file makes every new tab slower to open. For longer videos use a video link instead. Video plays muted on loop.</p>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Image background</legend>
+          <div class="bg-presets" id="bgPresets"></div>
+          <label class="field small-field">
+            <span>Image URL</span>
+            <input id="bgUrlInput" type="text" placeholder="https://…/photo.jpg">
+          </label>
+          <div class="row">
+            <button class="primary-btn" id="applyBgUrl">Use image URL</button>
+            <label class="upload-btn" for="bgUpload">Upload image</label>
+            <input type="file" id="bgUpload" accept="image/*" hidden>
+          </div>
+          <button class="ghost-btn" id="resetBg">Reset to default gradient</button>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Your wallpapers list</legend>
+          <label class="check"><input type="checkbox" id="rotateEnabled"> Also rotate my own links if the site has no images</label>
+          <label class="field small-field">
+            <span>Image links — one per line</span>
+            <textarea id="rotateUrls" rows="5" placeholder="https://images.unsplash.com/photo-…jpg
+https://…/photo2.jpg"></textarea>
+          </label>
+          <p class="muted small" id="rotateCount">No list yet.</p>
+          <div class="row">
+            <button class="primary-btn" id="saveCurrentBg">Save current wallpaper</button>
+            <button class="primary-btn" id="saveRotate">Save list</button>
+            <button class="ghost-btn" id="nextBgBtn">↻ Rotate wallpaper</button>
+            <button class="ghost-btn" id="clearRotate">Clear list</button>
+          </div>
+          <p class="muted small">“Save current wallpaper” adds the image you are looking at to this list. Every wallpaper in the list is downloaded and resized ahead of time, so it opens instantly. Use direct image links ending in .jpg, .png or .webp — a normal webpage link will not work here, use the Wallpaper site section above for that.</p>
+        </fieldset>
+      </section>
+
+      <section class="drawer-panel hidden" id="panel-widgets" role="tabpanel" aria-labelledby="tab-widgets">
+        <fieldset class="field">
+          <legend>Show widgets</legend>
+          <label class="check"><input type="checkbox" data-toggle-widget="favorites" checked> Favorites</label>
+          <label class="check"><input type="checkbox" data-toggle-widget="tasks" checked> Tasks</label>
+          <label class="check"><input type="checkbox" data-toggle-widget="notes" checked> Notes</label>
+          <label class="check"><input type="checkbox" data-toggle-widget="weather" checked> Weather</label>
+          <label class="check"><input type="checkbox" data-toggle-widget="bookmarks" checked> Bookmarks</label>
+          <label class="check"><input type="checkbox" data-toggle-widget="focus" checked> Focus timer</label>
+          <label class="check"><input type="checkbox" data-toggle-widget="recent" checked> Recent sites</label>
+        </fieldset>
+      </section>
+
+      <section class="drawer-panel hidden" id="panel-data" role="tabpanel" aria-labelledby="tab-data">
+        <fieldset class="field">
+          <legend>Backup</legend>
+          <p class="muted small">One JSON file with your favorites, tasks, notes, wallpapers and settings. Keep it on a drive or send it to yourself — that is how a local-first dashboard moves to another computer.</p>
+          <div class="row">
+            <button class="ghost-btn" id="exportBackupBtn">Export backup</button>
+            <button class="ghost-btn" id="importBackupBtn">Import backup</button>
+            <input type="file" id="backupFile" accept="application/json,.json" hidden>
+          </div>
+          <p class="muted small" id="backupStatus">Import replaces what is on this device with the file's contents — you get an Undo button.</p>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Data</legend>
+          <p class="muted small">All data lives in Chrome storage on this device.</p>
+          <button class="danger-btn" id="resetAll">Reset all GlassTab data</button>
+        </fieldset>
+      </section>
+    </div>
+  </aside>
+  <!-- First run: the three things GlassTab cannot guess, instead of guessed defaults.
+       Nothing is saved until Start is pressed; Skip leaves the dashboard plain. -->
+  <div class="setup hidden" id="setupOverlay" role="dialog" aria-modal="true" aria-labelledby="setupTitle" aria-describedby="setupIntro">
+    <div class="setup-backdrop" id="setupBackdrop"></div>
+    <section class="setup-card">
+      <header class="setup-head">
+        <h2 id="setupTitle">Welcome to GlassTab</h2>
+        <p class="muted small" id="setupIntro">Three quick things — everything stays on this device.</p>
+      </header>
+      <form id="setupForm" class="setup-form">
+        <label class="field small-field">
+          <span>Your name</span>
+          <input id="setupName" type="text" maxlength="24" placeholder="Optional — used in the greeting" autocomplete="off">
+        </label>
+
+        <div class="field small-field">
+          <span>City for the weather</span>
+          <input id="setupCity" type="text" maxlength="60" placeholder="e.g. Lahore" autocomplete="off">
+          <div class="row">
+            <button type="button" class="ghost-btn" id="setupLocate">Use my location</button>
+          </div>
+          <p class="muted small" id="setupCityStatus"></p>
+        </div>
+
+        <fieldset class="field">
+          <legend>Theme</legend>
+          <div class="setup-themes">
+            <label class="check"><input type="radio" name="setupTheme" value="dark" checked> Dark glass</label>
+            <label class="check"><input type="radio" name="setupTheme" value="light"> Light glass</label>
+          </div>
+        </fieldset>
+
+        <label class="check"><input type="checkbox" id="setupSeed"> Start Favorites with my most-visited sites</label>
+        <p class="muted small" id="setupSeedNote"></p>
+
+        <div class="setup-actions">
+          <button type="submit" class="primary-btn" id="setupDone">Start using GlassTab</button>
+          <button type="button" class="ghost-btn" id="setupSkip">Skip</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div class="scrim hidden" id="scrim"></div>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <script src="js/newtab.js"></script>
+</body>
+</html>

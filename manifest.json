@@ -1,0 +1,68 @@
+{
+  "action": {
+    "default_icon": {
+      "128": "icons/icon128.png",
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    },
+    "default_title": "GlassTab"
+  },
+  "background": {
+    "service_worker": "js/background.js"
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "commands": {
+    "quick-capture": {
+      "suggested_key": {
+        "default": "Alt+Shift+T"
+      },
+      "description": "Add a task in GlassTab"
+    }
+  },
+  "description": "A glassy new tab with search, tasks, notes, weather, bookmarks and rotating wallpapers. Local and private.",
+  "host_permissions": [
+    "https://api.open-meteo.com/*",
+    "https://geocoding-api.open-meteo.com/*",
+    "https://hdwallpapers.in/*",
+    "https://www.hdwallpapers.in/*",
+    "https://wallhaven.cc/*",
+    "https://*.wallhaven.cc/*"
+  ],
+  "optional_host_permissions": [
+    "https://wallpapercave.com/*",
+    "https://*.wallpapercave.com/*",
+    "https://4kwallpapers.com/*",
+    "https://*.4kwallpapers.com/*",
+    "https://hdqwalls.com/*",
+    "https://*.hdqwalls.com/*",
+    "https://wallpaperaccess.com/*",
+    "https://*.wallpaperaccess.com/*",
+    "https://wallpapers.com/*",
+    "https://*.wallpapers.com/*",
+    "https://pinterest.com/*",
+    "https://*.pinterest.com/*",
+    "https://i.pinimg.com/*",
+    "https://*.pinimg.com/*"
+  ],
+  "icons": {
+    "128": "icons/icon128.png",
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png"
+  },
+  "manifest_version": 3,
+  "name": "GlassTab \u2014 New Tab Dashboard",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "unlimitedStorage",
+    "bookmarks",
+    "favicon",
+    "topSites",
+    "contextMenus",
+    "search"
+  ],
+  "version": "1.8.2"
+}
